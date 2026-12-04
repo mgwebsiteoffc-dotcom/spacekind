@@ -31,24 +31,28 @@ class AuthController extends Controller
     public function login(Request $r)
     {
         $data = $r->validate(['email' => 'required|email', 'password' => 'required|string']);
-        if (! Auth::attempt($data + ['is_active' => true], $r->boolean('remember'))) {
+        if (! Auth::attemptWhen($data + ['is_active' => true], fn (User $user) => ! $user->isRetiredAdmin(), $r->boolean('remember'))) {
             throw ValidationException::withMessages(['email' => 'These details do not match an active account.']);
         }
         $r->session()->regenerate();
 
-        return redirect()->intended($r->user()->isAdmin() ? '/admin' : '/workspace');
-    }
+        $user = $r->user();
+        $home = $user->isAdmin() ? '/admin' : '/workspace';
+        $intended = $r->session()->pull('url.intended');
+        // Only return to a page in this account's own area on this installation.
+        if (is_string($intended)) {
+            $page = Str::before($intended, '?');
+            $areas = $user->isAdmin() || $user->isOwner()
+                ? [$home]
+                : ['/workspace/enquiries', '/workspace/clients', '/workspace/projects', '/workspace/modules'];
+            foreach ($areas as $area) {
+                if ($page === url($area) || str_starts_with($page, url($area).'/')) {
+                    return redirect()->to($intended);
+                }
+            }
+        }
 
-    public function demo(Request $r)
-    {
-        abort_unless(config('spacekind.demo'), 404);
-        $r->validate(['role' => ['required', Rule::in(['owner', 'staff', 'admin'])]]);
-        $email = ['owner' => 'owner@aangan.example', 'staff' => 'team@aangan.example', 'admin' => 'admin@spacekind.example'][$r->input('role')];
-        $user = User::where('email', $email)->where('is_active', true)->firstOrFail();
-        Auth::login($user);
-        $r->session()->regenerate();
-
-        return redirect($user->isAdmin() ? '/admin' : '/workspace');
+        return redirect($home);
     }
 
     public function register(Request $r)
@@ -63,6 +67,7 @@ class AuthController extends Controller
             $user = new User(Arr::only($data, ['name', 'email', 'password']));
             $user->business_id = $business->id;
             $user->role = 'owner';
+            $user->is_active = true;
             $user->save();
             app(Tenant::class)->run($business, function () use ($business) {
                 Subscription::create(['starts_at' => today(), 'status' => 'pilot']);
@@ -74,7 +79,7 @@ class AuthController extends Controller
         Auth::login($user);
         $r->session()->regenerate();
 
-        return redirect('/workspace/studio')->with('success', 'Your workspace is ready. Complete your profile and gallery; a platform admin must approve your public listing. No charge has been made.');
+        return redirect('/workspace/studio')->with('start_studio_tour', true)->with('success', 'Your workspace is ready. Complete your profile and gallery; a platform admin must approve your public listing. No charge has been made.');
     }
 
     public function logout(Request $r)

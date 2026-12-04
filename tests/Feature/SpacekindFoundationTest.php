@@ -48,6 +48,21 @@ class SpacekindFoundationTest extends TestCase
         return $admin;
     }
 
+    public function test_enquiry_alert_uses_studio_owner_and_sends_no_homeowner_details_on_retry(): void
+    {
+        config(['spacekind.enquiry_email' => true, 'spacekind.demo' => false]);
+        [$studio, $owner] = $this->studio();
+        \App\Models\EmailDeliverySetting::forceCreate(['id' => 1, 'host' => 'mail.example.test', 'port' => 587, 'encryption' => 'starttls', 'username' => 'sender', 'smtp_password' => 'fake', 'from_name' => 'Test', 'from_address' => 'sender@example.test']);
+        $payload = $this->payload();
+        $this->partialMock(\App\Services\EnquiryAlert::class)->shouldReceive('deliver')->once()->withArgs(function ($smtp, $message) use ($payload, $owner) {
+            return $message->getTo()[0]->getAddress() === $owner->email && ! str_contains($message->getTextBody(), $payload['phone']) && ! str_contains($message->getTextBody(), $payload['brief']);
+        });
+        for ($i = 0; $i < 2; $i++) {
+            $this->post('/studios/'.$studio->slug.'/enquire', $payload)->assertRedirect('/studios/'.$studio->slug.'/enquire/thanks');
+        }
+        $this->assertDatabaseCount('leads', 1);
+    }
+
     public function test_application_runs_on_actual_mysql_and_models_fail_closed_without_a_tenant(): void
     {
         [$business,$owner] = $this->studio();
@@ -255,6 +270,35 @@ class SpacekindFoundationTest extends TestCase
         $this->assertDatabaseHas('businesses', ['name' => 'Synthetic New Practice', 'approval_status' => 'pending']);
         $this->assertDatabaseHas('users', ['email' => 'synthetic-owner@example.test', 'role' => 'owner']);
         $this->assertDatabaseHas('subscriptions', ['status' => 'pilot', 'amount_paise' => 499900]);
+        $this->get('/workspace/studio')->assertOk()->assertSee('data-start-tour', false)->assertSee('Step 1 of 4');
+        $this->get('/workspace/studio')->assertOk()->assertDontSee('data-start-tour', false)->assertSee('Take the workspace tour');
+    }
+
+    public function test_studio_and_admin_password_logins_reach_their_own_dashboard_from_the_wrong_entry(): void
+    {
+        [, $owner] = $this->studio();
+        $admin = $this->admin();
+        foreach ([[$owner, '/admin', '/workspace'], [$admin, '/workspace', '/admin']] as [$account, $wrong, $home]) {
+            $password = bin2hex(random_bytes(16));
+            $account->forceFill(['password' => $password])->save();
+            $this->get($wrong)->assertRedirect('/login');
+            $this->get('/login')->assertOk()->assertSee('name="password"', false);
+            $this->post('/login', ['email' => $account->email, 'password' => $password])->assertRedirect($home);
+            $this->get($home)->assertOk();
+            $this->get($wrong)->assertForbidden();
+            $this->post('/logout')->assertRedirect('/');
+            $this->assertGuest();
+        }
+    }
+
+    public function test_studio_sign_in_preserves_an_authorized_enquiry_list_link(): void
+    {
+        [, $owner] = $this->studio();
+        $password = bin2hex(random_bytes(16));
+        $owner->forceFill(['password' => $password])->save();
+        $this->get('/workspace/enquiries?due=1')->assertRedirect('/login');
+        $this->post('/login', ['email' => $owner->email, 'password' => $password])->assertRedirect('/workspace/enquiries?due=1');
+        $this->get('/workspace/enquiries?due=1')->assertOk();
     }
 
     public function test_demo_login_is_unavailable_when_demo_mode_is_disabled(): void
@@ -305,6 +349,7 @@ class SpacekindFoundationTest extends TestCase
 
     public function test_https_embedded_preview_uses_secure_partitioned_session_cookies(): void
     {
+        config(['spacekind.demo' => true]); // This policy applies only to shared, embedded sessions.
         $response = $this->get('https://8000-test.e2b.app/login');
         $response->assertOk();
         $cookies = collect($response->headers->getCookies())->keyBy(fn ($cookie) => $cookie->getName());
@@ -325,7 +370,7 @@ class SpacekindFoundationTest extends TestCase
     {
         $this->postJson('/login', ['email' => ['unexpected-array'], 'password' => 'not-a-real-password'])->assertUnprocessable()->assertJsonValidationErrors('email');
         config(['spacekind.demo' => true]);
-        $this->postJson('/demo-login', ['role' => ['unexpected-array']])->assertUnprocessable()->assertJsonValidationErrors('role');
+        $this->postJson('/demo-login', ['role' => ['unexpected-array']])->assertNotFound();
     }
 
     public function test_development_recovery_never_snapshots_the_test_database(): void

@@ -17,13 +17,14 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(Tenant::class, fn () => new Tenant);
         $this->app->scoped(Discovery::class);
+        $this->app->scoped(\App\Services\ProjectCapture::class);
         $this->app->scoped(PublicTracking::class);
     }
 
     public function boot(): void
     {
         RateLimiter::for('login', function (Request $r) {
-            $raw = $r->is('demo-login') ? $r->input('role') : $r->input('email');
+            $raw = $r->input('email');
             $identity = is_string($raw) ? strtolower(substr($raw, 0, 300)) : 'invalid-input';
 
             return [Limit::perMinute(10)->by($r->ip()), Limit::perMinute(5)->by($identity.'|'.$r->ip())];
