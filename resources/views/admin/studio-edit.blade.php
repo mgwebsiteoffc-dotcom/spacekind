@@ -18,7 +18,7 @@
 </div>
 <aside>
 <section class="app-panel form-panel"><h2>Studio details</h2><form method="post" action="/admin/studios/{{ $business->slug }}">@csrf @method('PATCH')
-<label class="field"><span>Studio name</span><input name="name" required minlength="3" maxlength="100" value="{{ old('name',$business->name) }}"></label>
+<label class="field"><span>Studio name</span><input name="studio_name" required minlength="3" maxlength="100" value="{{ old('studio_name',$business->name) }}"></label>
 <label class="field"><span>City</span><select name="city" required>@foreach(config('spacekind.cities') as $city)<option @selected(old('city',$business->city)===$city)>{{ $city }}</option>@endforeach</select></label>
 <label class="field"><span>Locality</span><input name="locality" maxlength="120" value="{{ old('locality',$business->locality) }}"></label>
 <button class="button dark">Save details</button></form></section>

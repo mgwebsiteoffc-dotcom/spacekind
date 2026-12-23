@@ -56,7 +56,10 @@ class PlatformAdminModulesTest extends TestCase
         $this->assertDatabaseHas('subscriptions', ['business_id' => $business->id, 'status' => 'pilot']);
         $this->get('/admin/studios?q=asha')->assertOk()->assertSee('North Light Interiors');
         $this->get('/admin/studios/'.$business->slug.'/edit')->assertOk()->assertSee('asha@example.com');
-        $this->patch('/admin/studios/'.$business->slug, ['name' => 'North Light Studio', 'city' => 'Noida'])->assertSessionHasNoErrors();
+        $this->patch('/admin/studios/'.$business->slug, ['studio_name' => 'North Light Studio', 'city' => 'Noida'])->assertSessionHasNoErrors();
+        // A failed login form must not leak the person's name into the studio's name field.
+        $this->from('/admin/studios/'.$business->slug.'/edit')->followingRedirects()->post('/admin/studios/'.$business->slug.'/logins', ['role' => 'staff', 'name' => 'Leaky Person', 'email' => 'asha@example.com', 'password' => 'another-password-3'])
+            ->assertSee('name="studio_name" required minlength="3" maxlength="100" value="North Light Studio"', false);
         $this->patch('/admin/studios/'.$business->slug.'/logins/'.$admin->id, ['action' => 'toggle'])->assertNotFound();
         $this->patch('/admin/studios/'.$business->slug.'/logins/'.$owner->id, ['action' => 'password', 'password' => 'second-password-2'])->assertSessionHasNoErrors();
         $this->post('/logout');

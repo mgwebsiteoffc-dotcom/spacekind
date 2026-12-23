@@ -55,9 +55,9 @@ class AdminStudioController extends Controller
 
     public function update(Request $r, Business $business)
     {
-        $data = $r->validate(['name' => 'required|string|min:3|max:100', 'city' => ['required', Rule::in(config('spacekind.cities'))], 'locality' => 'nullable|string|max:120']);
+        $data = $r->validate(['studio_name' => 'required|string|min:3|max:100', 'city' => ['required', Rule::in(config('spacekind.cities'))], 'locality' => 'nullable|string|max:120']);
         // The public URL (slug) stays stable so shared links keep working.
-        $business->update($data);
+        $business->update(['name' => $data['studio_name'], 'city' => $data['city'], 'locality' => $data['locality'] ?? null]);
         Audit::record('admin.studio_updated', $business);
 
         return back()->with('success', 'Studio details saved.');

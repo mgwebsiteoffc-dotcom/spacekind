@@ -33,3 +33,4 @@
 .lead-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:18px 23px 0}.lead-filters .field{flex:1 1 180px}.lead-filters .button{margin-bottom:21px}
 .lead-facts>div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #edf0e7;font-size:12px}.lead-facts dd{margin:0;text-align:right;font-weight:500}.lead-note{padding:12px 0;border-top:1px solid #edf0e7;margin-top:12px}.lead-note p{font-size:12px;margin:0 0 4px}.lead-note small{font-size:10px;color:#7b866c}
 .article-prose table{width:100%;border-collapse:collapse;margin:1.2rem 0}.article-prose th,.article-prose td{border:1px solid var(--line);padding:.6rem .75rem;text-align:left;vertical-align:top}
+.data-table td[colspan]{white-space:normal}
