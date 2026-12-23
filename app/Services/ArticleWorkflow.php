@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\BlogPost;
 use App\Models\BlogRevision;
 use App\Models\User;
+use App\Support\ArticleHtml;
 use App\Support\Audit;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
@@ -40,7 +41,7 @@ class ArticleWorkflow
         $platform = auth()->user()->isAdmin();
         abort_if($platform && $post?->business_id, 403);
         $rules = [
-            'title' => 'required|string|max:140', 'excerpt' => 'required|string|min:30|max:400', 'body' => 'required|string|min:80|max:50000',
+            'title' => 'required|string|max:140', 'excerpt' => 'required|string|min:30|max:400', 'body' => 'required|string|min:80|max:50000', 'body_format' => 'sometimes|in:markdown,html',
             'faqs' => 'sometimes|array|max:12', 'faqs.*' => 'array:question,answer',
             'faqs.*.question' => 'nullable|required_with:faqs.*.answer|string|max:240',
             'faqs.*.answer' => 'nullable|required_with:faqs.*.question|string|max:2000', 'faq_editor' => 'sometimes|accepted',
@@ -59,6 +60,14 @@ class ArticleWorkflow
             $r->merge(['slug' => Str::slug(Str::limit((string) $r->input('title'), 145, '')) ?: 'story-'.Str::lower(Str::random(8))]);
         }
         $v = $r->validate($rules);
+        $v['body_format'] ??= 'markdown';
+        if ($v['body_format'] === 'html') {
+            $v['body'] = ArticleHtml::sanitize($v['body']);
+            // Markup and empty paragraphs do not count towards a real article.
+            if (mb_strlen(ArticleHtml::text($v['body'])) < 80) {
+                throw ValidationException::withMessages(['body' => 'Write at least 80 characters of article text.']);
+            }
+        }
         $path = $r->file('cover')?->store('articles/'.(app(Tenant::class)->id() ?? 'platform'), 'local');
         try {
             return DB::transaction(function () use ($post, $v, $path, $platform) {
@@ -73,7 +82,7 @@ class ArticleWorkflow
                     $post->forceFill(['created_by' => auth()->id()])->save();
                     $latest = null;
                 }
-                $fields = Arr::only($v, ['title', 'excerpt', 'body', 'category', 'cover_alt', 'seo_title', 'seo_description']);
+                $fields = Arr::only($v, ['title', 'excerpt', 'body', 'body_format', 'category', 'cover_alt', 'seo_title', 'seo_description']);
                 $fields['faqs'] = isset($v['faq_editor']) || isset($v['faqs'])
                     ? array_values(array_filter($v['faqs'] ?? [], fn ($row) => filled($row['question'] ?? null)))
                     : ($latest?->faqs ?? []);

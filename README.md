@@ -1,5 +1,13 @@
 # Spacekind
 
+## Lead management, studio logins and the rich article editor
+
+Back up the installation, update the files, then run `php artisan migrate --force` (required: adds lead status, follow-up and notes, and the article format column).
+
+- **Admin → Lead management** (`/admin/leads`): briefs from the website popup and `/project-brief`, with stages, follow-up dates, notes, search, CSV export and deletion. Leads received before this update are listed as “Project brief page”. **Popup settings** still controls what visitors see.
+- **Admin → Studio management** (`/admin/studios`): create a studio with its owner login, edit details, add logins, disable them or reset passwords. No email is sent; share passwords privately. Password reset is blocked in demo mode. A reset does not end a browser session that is already signed in; disable the login to block it immediately.
+- **Journal editor:** TinyMCE 8 is self-hosted in `public/assets/vendor/tinymce` under GPL-2.0-or-later (see its `license.md`); obtain a Tiny commercial licence if GPL terms do not suit your distribution. Saved HTML is filtered through an allow-list. Older Markdown articles keep rendering and are converted when next edited.
+
 ## Project concierge and public collections
 
 After migrating, **Admin → Popups & project leads** independently enables delayed entry, desktop exit intent, or a floating button for signed-out visitors to the homepage, `/inspiration`, and `/reels`. The floating link is on by default for signed-out visitors (also on planning guides); saved admin choices take precedence. Entry and exit prompts are off by default. Without an embedded popup, the link opens the dedicated project-brief page, including without JavaScript. Consented briefs are stored in a separate private platform inbox, not sent to studios or WhatsApp. Admins can delete them. Platform briefs are excluded from local portable recovery snapshots. Optional tracking is suppressed on pages rendering the qualification form. The inspiration library includes editorial images and only published studio moodboards and reference films. Homepage client voices require separate homepage permission and a published studio; no reviews are generated automatically.

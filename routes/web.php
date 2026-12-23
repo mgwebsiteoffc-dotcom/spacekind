@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminStudioController;
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AttendanceController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\FirstAdminController;
 use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\TestimonialController;
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\PlatformLeadController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\PublicContentController;
 use App\Http\Controllers\PublicController;
@@ -114,7 +116,19 @@ Route::prefix('workspace')->middleware(['auth', 'business'])->group(function () 
 Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/project-capture', [ProjectCaptureController::class, 'admin']);
     Route::put('/project-capture', [ProjectCaptureController::class, 'settings']);
-    Route::delete('/project-capture/{brief}', [ProjectCaptureController::class, 'destroy'])->whereNumber('brief');
+    Route::get('/leads', [PlatformLeadController::class, 'index']);
+    Route::get('/leads/export', [PlatformLeadController::class, 'export']);
+    Route::get('/leads/{lead}', [PlatformLeadController::class, 'show'])->whereNumber('lead');
+    Route::patch('/leads/{lead}', [PlatformLeadController::class, 'update'])->whereNumber('lead');
+    Route::post('/leads/{lead}/notes', [PlatformLeadController::class, 'note'])->whereNumber('lead');
+    Route::delete('/leads/{lead}', [PlatformLeadController::class, 'destroy'])->whereNumber('lead');
+    Route::get('/studios', [AdminStudioController::class, 'index']);
+    Route::get('/studios/create', [AdminStudioController::class, 'create']);
+    Route::post('/studios', [AdminStudioController::class, 'store']);
+    Route::get('/studios/{business}/edit', [AdminStudioController::class, 'edit']);
+    Route::patch('/studios/{business}', [AdminStudioController::class, 'update']);
+    Route::post('/studios/{business}/logins', [AdminStudioController::class, 'addLogin']);
+    Route::patch('/studios/{business}/logins/{user}', [AdminStudioController::class, 'updateLogin'])->whereNumber('user');
     Route::get('/integrations', [IntegrationController::class, 'index']);
     Route::put('/integrations/razorpay/{mode}', [IntegrationController::class, 'gateway'])->whereIn('mode', ['test', 'live']);
     Route::delete('/integrations/razorpay/{mode}', [IntegrationController::class, 'removeGateway'])->whereIn('mode', ['test', 'live']);

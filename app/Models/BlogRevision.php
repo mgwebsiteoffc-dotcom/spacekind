@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ArticleHtml;
 use App\Support\ArticleMarkup;
 use Illuminate\Database\Eloquent\Model;
 
@@ -26,7 +27,7 @@ class BlogRevision extends Model
 
     public function getRenderedBodyAttribute(): string
     {
-        return ArticleMarkup::render($this->body);
+        return $this->body_format === 'html' ? ArticleHtml::sanitize($this->body) : ArticleMarkup::render($this->body);
     }
 
     public function getReadingMinutesAttribute(): int

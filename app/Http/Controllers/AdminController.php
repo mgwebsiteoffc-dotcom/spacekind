@@ -15,7 +15,7 @@ class AdminController extends Controller
 {
     public function index()
     {
-        $stats = ['studios' => Business::count(), 'pending' => Business::where('approval_status', 'pending')->count(), 'enquiries' => Lead::withoutGlobalScope('business')->count(), 'projects' => Project::withoutGlobalScope('business')->count()];
+        $stats = ['studios' => Business::count(), 'pending' => Business::where('approval_status', 'pending')->count(), 'enquiries' => Lead::withoutGlobalScope('business')->count(), 'projects' => Project::withoutGlobalScope('business')->count(), 'leads' => DB::table('platform_briefs')->where('status', 'new')->count()];
 
         return view('admin.index', ['stats' => $stats, 'businesses' => Business::withCount('users')->latest()->paginate(12), 'events' => AuditEvent::with('user', 'business')->latest()->limit(10)->get(), 'dbVersion' => DB::selectOne('SELECT VERSION() AS version')->version]);
     }

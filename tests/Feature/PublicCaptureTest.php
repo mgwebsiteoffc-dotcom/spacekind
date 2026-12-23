@@ -36,8 +36,8 @@ class PublicCaptureTest extends TestCase
         $this->assertDatabaseCount('platform_briefs', 1);
         $this->assertDatabaseCount('leads', 0);
         $this->get('/inspiration')->assertOk()->assertSee('Studio moodboards.')->assertDontSee('Private contact');
-        $this->actingAs($u)->get('/admin/project-capture')->assertOk()->assertSee('Private contact');
-        $this->delete('/admin/project-capture/'.DB::table('platform_briefs')->value('id'))->assertRedirect();
+        $this->actingAs($u)->get('/admin/leads')->assertOk()->assertSee('Private contact');
+        $this->delete('/admin/leads/'.DB::table('platform_briefs')->value('id'))->assertRedirect();
         $this->assertDatabaseCount('platform_briefs', 0);
         $this->put('/admin/project-capture', ['floating' => false] + ProjectCapture::DEFAULTS)->assertSessionHasNoErrors();
         auth()->logout();

@@ -2,15 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Business;
-use App\Models\Subscription;
 use App\Models\User;
-use App\Support\Audit;
-use App\Support\Tenant;
+use App\Services\StudioProvisioner;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -58,24 +53,7 @@ class AuthController extends Controller
     public function register(Request $r)
     {
         $data = $r->validate(['name' => 'required|string|max:100', 'studio_name' => 'required|string|min:3|max:100', 'city' => ['required', Rule::in(config('spacekind.cities'))], 'email' => 'required|email:rfc|max:254|unique:users,email', 'password' => ['required', 'confirmed', Password::min(10)->letters()->numbers()], 'terms' => ['accepted']]);
-        $user = DB::transaction(function () use ($data) {
-            $slug = Str::slug($data['studio_name']) ?: 'studio';
-            if (Business::where('slug', $slug)->exists()) {
-                $slug .= '-'.Str::lower(Str::random(6));
-            }
-            $business = Business::create(['name' => $data['studio_name'], 'slug' => $slug, 'city' => $data['city'], 'initials' => mb_strtoupper(mb_substr($data['studio_name'], 0, 2))]);
-            $user = new User(Arr::only($data, ['name', 'email', 'password']));
-            $user->business_id = $business->id;
-            $user->role = 'owner';
-            $user->is_active = true;
-            $user->save();
-            app(Tenant::class)->run($business, function () use ($business) {
-                Subscription::create(['starts_at' => today(), 'status' => 'pilot']);
-                Audit::record('studio.registered', $business);
-            });
-
-            return $user;
-        });
+        $user = app(StudioProvisioner::class)->create($data);
         Auth::login($user);
         $r->session()->regenerate();
 

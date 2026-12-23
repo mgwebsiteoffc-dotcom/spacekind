@@ -2,19 +2,27 @@
 (() => {
   const body = document.querySelector('[data-article-body]');
   if (!body) return;
-  const toolbar = document.querySelector('[data-markdown-toolbar]');
-  toolbar.hidden = false;
-  const formats = { heading: ['\n## ', '', 'Heading'], bold: ['**', '**', 'Bold text'], italic: ['*', '*', 'Italic text'], list: ['\n- ', '', 'List item'], link: ['[', '](https://)', 'Link text'] };
-  toolbar.addEventListener('click', e => {
-    const f = formats[e.target.closest('[data-format]')?.dataset.format];
-    if (!f) return;
-    const start = body.selectionStart, end = body.selectionEnd;
-    const text = body.value.slice(start, end) || f[2];
-    body.setRangeText(f[0] + text + f[1], start, end);
-    body.focus();
-    body.setSelectionRange(start + f[0].length, start + f[0].length + text.length);
-    body.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+  // Without the editor the textarea still submits the article as HTML.
+  if (window.tinymce) {
+    window.tinymce.init({
+      target: body,
+      license_key: 'gpl',
+      base_url: '/assets/vendor/tinymce',
+      suffix: '.min',
+      height: 520,
+      menubar: false,
+      branding: false,
+      promotion: false,
+      plugins: 'autolink link lists table code',
+      toolbar: 'undo redo | blocks | bold italic underline strikethrough | bullist numlist blockquote | alignleft aligncenter alignright | link table hr | removeformat code',
+      toolbar_mode: 'wrap',
+      block_formats: 'Paragraph=p; Heading=h2; Subheading=h3; Small heading=h4',
+      invalid_elements: 'img,iframe,script,style,object,embed,video,audio,form,input',
+      link_default_protocol: 'https',
+      convert_urls: false,
+      setup: editor => editor.on('change input undo redo', () => editor.save())
+    });
+  }
   const rows = document.querySelector('[data-faq-rows]'), add = document.querySelector('[data-add-faq]');
   let next = rows.children.length;
   function refresh() {

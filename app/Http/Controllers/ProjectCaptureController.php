@@ -15,7 +15,7 @@ class ProjectCaptureController extends Controller
 {
     public function admin(ProjectCapture $capture)
     {
-        return view('admin.project-capture', ['s' => $capture->settings(), 'briefs' => DB::table('platform_briefs')->latest('id')->paginate(20)]);
+        return view('admin.project-capture', ['s' => $capture->settings(), 'leadCount' => DB::table('platform_briefs')->count()]);
     }
 
     public function settings(Request $r)
@@ -44,21 +44,13 @@ class ProjectCaptureController extends Controller
     public function store(Request $r, ProjectCapture $capture)
     {
         abort_unless(! $r->user() && $capture->enabled(), 404);
-        $validator = Validator::make($r->all(), ['name' => 'required|string|max:100', 'phone' => ['required', 'string', 'regex:/^\+?[0-9]{8,15}$/D'], 'city' => ['required', Rule::in(config('spacekind.cities'))], 'floor_area' => 'required|integer|between:50,1000000', 'budget' => ['required', Rule::in(config('spacekind.budgets'))], 'scope' => ['required', Rule::in(array_values(config('spacekind.services')))], 'consent' => 'accepted', 'submission_key' => 'required|uuid', 'website' => 'nullable|string|max:0']);
+        $validator = Validator::make($r->all(), ['name' => 'required|string|max:100', 'phone' => ['required', 'string', 'regex:/^\+?[0-9]{8,15}$/D'], 'city' => ['required', Rule::in(config('spacekind.cities'))], 'floor_area' => 'required|integer|between:50,1000000', 'budget' => ['required', Rule::in(config('spacekind.budgets'))], 'scope' => ['required', Rule::in(array_values(config('spacekind.services')))], 'consent' => 'accepted', 'submission_key' => 'required|uuid', 'website' => 'nullable|string|max:0', 'source' => 'nullable|in:popup,page']);
         if ($validator->fails()) {
             return redirect('/project-brief')->withErrors($validator)->withInput(array_filter($r->only(['name','phone','city','floor_area','budget','scope']), 'is_scalar'));
         }
-        $data = Arr::except($validator->validated(), ['consent', 'website']);
+        $data = Arr::except($validator->validated(), ['consent', 'website', 'source']) + ['source' => $r->input('source') ?: 'page'];
         DB::table('platform_briefs')->upsert([$data + ['consented_at' => now()]], ['submission_key'], ['submission_key']);
 
         return redirect('/project-brief')->with('brief_received', true);
-    }
-
-    public function destroy(int $brief)
-    {
-        abort_unless(DB::table('platform_briefs')->where('id', $brief)->delete(), 404);
-        Audit::record('admin.platform_brief_deleted');
-
-        return back()->with('success', 'Project enquiry deleted.');
     }
 }

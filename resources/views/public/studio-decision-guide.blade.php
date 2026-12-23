@@ -1,5 +1,5 @@
 <nav class="studio-jump-links" aria-label="Explore Spacekind for studios">
-    <a href="#why-spacekind">Why Spacekind?</a><a href="#compare">Compare workflows</a><a href="#pricing">Pricing</a><a href="#getting-started">Getting started</a>
+    <a href="#why-best">Why Spacekind?</a><a href="#why-spacekind">Where it helps</a><a href="#compare">Compare workflows</a><a href="#pricing">Pricing</a><a href="#getting-started">Getting started</a>
 </nav>
 <section id="why-spacekind" class="landing-section studio-fit" aria-labelledby="fit-title">
     <div class="studio-fit-intro"><div class="eyebrow section-kicker">WHY SPACEKIND</div><h2 id="fit-title">Where does your studio lose the thread?</h2>

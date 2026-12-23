@@ -1,4 +1,6 @@
+@props(['source' => 'page'])
 <form method="post" action="/project-brief" class="platform-brief-form">@csrf
+<input type="hidden" name="source" value="{{ $source }}">
 <input type="hidden" name="submission_key" value="{{ Str::uuid() }}"><input type="text" name="website" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
 <p>Give the Spacekind team a few details so they can discuss your studio shortlist. This does not send your details to every studio.</p>
 <div class="form-grid"><label class="field"><span>Your name</span><input name="name" required maxlength="100" autocomplete="name" value="{{ old('name') }}"></label><label class="field"><span>Phone, including country code</span><input name="phone" required type="tel" pattern="\+?[0-9]{8,15}" placeholder="+91…" maxlength="16" autocomplete="tel" value="{{ old('phone') }}"></label></div>
